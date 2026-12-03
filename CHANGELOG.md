@@ -8,6 +8,8 @@ Versions since `1.7.0` only track ABI breaks and not API breaks.
 Versions since `2.0.0` only track API breaks and no longer guarantee ABI compatibility.
 
 ## [Unreleased]
+
+## [2.3.4] - 2026-12-02
 ### Fixed
 - Fixed call to undeclared library function 'strerror' on some platforms. https://github.com/libtcod/libtcod/pull/210
 

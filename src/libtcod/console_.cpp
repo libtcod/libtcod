@@ -63,8 +63,6 @@ static auto vstring(const char* fmt, va_list varags) -> std::string {
 
 TCODConsole* TCODConsole::root = new TCODConsole();
 
-TCODConsole::TCODConsole(int w, int h) : TCODConsole{TCOD_console_new(w, h)} {}
-
 TCODConsole::TCODConsole(const char* filename) : TCODConsole{TCOD_console_from_file(filename)} {}
 
 bool TCODConsole::loadAsc(const char* filename) { return TCOD_console_load_asc(data.get(), filename) != 0; }
@@ -88,8 +86,6 @@ void TCODConsole::mapStringToFont(const char* s, int fontCharX, int fontCharY) {
   TCOD_console_map_string_to_font(s, fontCharX, fontCharY);
 }
 
-void TCODConsole::setDirty(int, int, int, int) {}
-
 #ifndef NO_SDL
 TCOD_key_t TCODConsole::checkForKeypress(int flags) { return TCOD_sys_check_for_keypress(flags); }
 TCOD_key_t TCODConsole::waitForKeypress(bool flush) { return TCOD_sys_wait_for_keypress(flush); }
@@ -97,10 +93,6 @@ bool TCODConsole::isWindowClosed() { return TCOD_console_is_window_closed() != 0
 bool TCODConsole::hasMouseFocus() { return TCOD_console_has_mouse_focus() != 0; }
 bool TCODConsole::isActive() { return TCOD_console_is_active() != 0; }
 #endif  // NO_SDL
-
-int TCODConsole::getWidth() const { return TCOD_console_get_width(data.get()); }
-
-int TCODConsole::getHeight() const { return TCOD_console_get_height(data.get()); }
 
 void TCODConsole::setColorControl(TCOD_colctrl_t con, const TCODColor& fore, const TCODColor& back) {
   TCOD_color_t b = {back.r, back.g, back.b}, f = {fore.r, fore.g, fore.b};
@@ -179,8 +171,6 @@ void TCODConsole::putCharEx(int x, int y, int c, const TCODColor& fore, const TC
   TCOD_color_t b = {back.r, back.g, back.b};
   TCOD_console_put_char_ex(data.get(), x, y, c, f, b);
 }
-
-void TCODConsole::clear() { TCOD_console_clear(data.get()); }
 
 TCODColor TCODConsole::getCharBackground(int x, int y) const {
   return TCOD_console_get_char_background(data.get(), x, y);
@@ -399,7 +389,3 @@ const char* TCODConsole::getRGBColorControlString(TCOD_colctrl_t ctrl, const TCO
   return ret;
 }
 #endif  // NO_UNICODE
-
-// Deprecated keyboard functions.
-void TCODConsole::setKeyboardRepeat(int, int) {}
-void TCODConsole::disableKeyboardRepeat() {}

@@ -63,14 +63,19 @@ inline int check_throw_error(int error) {
     case TCOD_E_ERROR:
     default:
       throw std::runtime_error(error_msg);
-      break;
     case TCOD_E_INVALID_ARGUMENT:
       throw std::invalid_argument(error_msg);
-      break;
   }
 }
 inline TCOD_Error check_throw_error(TCOD_Error error) {
-  return static_cast<TCOD_Error>(check_throw_error(static_cast<int>(error)));
+  check_throw_error(static_cast<int>(error));
+  return error;
+}
+/// @brief Throw an error if the pointer is NULL, otherwise return the pointer.
+template <typename T>
+inline T* check_throw_error(T* ptr) {
+  if (!ptr) throw std::runtime_error(TCOD_get_error());
+  return ptr;
 }
 /**
  * @brief Throw an exception if the given path does not exist.  Used internally.

@@ -44,7 +44,7 @@ int main(int argc, char* argv[]) {
     while (SDL_PollEvent(&event)) {
       context.convert_event_coordinates(event);  // Optional, converts pixel coordinates into tile coordinates.
       switch (event.type) {
-        case SDL_QUIT:
+        case SDL_EVENT_QUIT:
           return 0;  // Exit.
       }
     }

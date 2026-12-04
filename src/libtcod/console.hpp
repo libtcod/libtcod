@@ -59,8 +59,8 @@ namespace tcod {
     @param dest_xy The upper-left position of the destination console to blit to.
     @param source_rect The source region `{left, top, width, height}` to blit from.
         A width or height of zero will use the entire console.
-    @param foreground_alpha
-    @param background_alpha
+    @param foreground_alpha Opaqueness of foreground glyphs. From fully opaque 1.0f, to fully transparent 0.0f.
+    @param background_alpha Opaqueness of background colors. From fully opaque 1.0f, to fully transparent 0.0f.
  */
 inline void blit(
     TCOD_Console& dest,
@@ -86,112 +86,94 @@ inline void blit(
 
 /// @addtogroup Console_CPP
 /// @{
-// clang-format off
 
-class TCODImage;
-/**
-	@PageName console
-	@PageCategory Core
-	@PageTitle Console
-	@PageDesc The console emulator handles the rendering of the game screen and the keyboard input.
-Classic real time game loop:
-	@Cpp
-		TCODConsole::initRoot(80,50,"my game",false);
-		TCODSystem::setFps(25); // limit framerate to 25 frames per second
-		while (!endGame && !TCODConsole::isWindowClosed()) {
-			TCOD_key_t key;
-			TCODSystem::checkForEvent(TCOD_EVENT_KEY_PRESS,&key,NULL);
-			updateWorld (key, TCODSystem::getLastFrameLength());
-			// updateWorld(TCOD_key_t key, float elapsed) (using key if key.vk != TCODK_NONE)
-			// use elapsed to scale any update that is time dependent.
-			// ... draw world+GUI on TCODConsole::root
-			TCODConsole::flush();
-		}
-	@Lua
-		tcod.console.initRoot(80,50,"my game", false)
-		root=libtcod.TCODConsole_root
-		tcod.system.setFps(25)
-		while not tcod.console.isWindowClosed() do
-			-- ... draw on root
-			tcod.console.flush()
-			key=tcod.console.checkForKeypress()
-			-- ... update world, using key and tcod.system.getLastFrameLength
-		end
+/***************************************************************************
+    @brief Legacy TCOD Console class.
 
-*/
-/**
-	@PageName console
-	@FuncDesc Classic turn by turn game loop:
-	@Cpp
-		TCODConsole::initRoot(80,50,"my game",false);
-		while (!endGame && !TCODConsole::isWindowClosed()) {
-			// ... draw on TCODConsole::root
-			TCODConsole::flush();
-			TCOD_key_t key;
-			TCODConsole::waitForEvent(TCOD_EVENT_KEY_PRESS,&key,NULL,true);
-			//... update world, using key
-		}
-*/
-
-// clang-format on
+    Previous examples of this class used C++ new/delete operators,
+    but modern usage of this class should use RAII and smart pointers exclusively.
+ */
 class TCODLIB_API TCODConsole {
  public:
   /***************************************************************************
       @brief Default constructor.
 
-      \rst
-      .. versionadded:: 1.24
-      \endrst
+      @details
+      @versionadded{1.24}
    */
   TCODConsole() = default;
+
+  /***************************************************************************
+      @brief Construct a new TCODConsole object taking ownership from a TCOD_Console pointer.
+   */
+  TCODConsole(TCOD_Console* console) : data{console} {}  // Conversion may be unsafe (non-explicit for compatibility)
+  /***************************************************************************
+      @brief Construct a new TCODConsole object from a tcod::ConsolePtr.
+
+      @versionadded{1.19}
+   */
+  explicit TCODConsole(tcod::ConsolePtr console) : data{std::move(console)} {}
+
+  /***************************************************************************
+      @brief Construct a new TCODConsole with the given `width` and `height`.
+   */
+  TCODConsole(int width, int height) : TCODConsole{tcod::check_throw_error(TCOD_console_new(width, height))} {}
+  /***************************************************************************
+      @brief Construct a new TCODConsole object from a file.
+
+      @param filename Path to an `.xp` (REXPaint), or `.asc`/`apf` (Ascii Paint) file.
+
+      @details This constructor can silently fail, leaving the object in a default constructed state.
+   */
+  TCODConsole(const char* filename);
+
+  /***************************************************************************
+      @brief Allow implicit conversions into a TCOD_Console reference.
+
+      @versionadded{1.19}
+   */
+  [[nodiscard]] operator TCOD_Console&() {
+    TCOD_Console* out = data.get();
+    if (!out) out = TCOD_sys_get_internal_console();
+    if (!out) throw std::logic_error("Tried to get a reference to nullptr.");
+    return *out;
+  };
+  /***************************************************************************
+      @brief Allow implicit conversions into a const TCOD_Console reference.
+
+      @versionadded{1.19}
+   */
+  [[nodiscard]] operator const TCOD_Console&() const {
+    const TCOD_Console* out = data.get();
+    if (!out) out = TCOD_sys_get_internal_console();
+    if (!out) throw std::logic_error("Tried to get a reference to nullptr.");
+    return *out;
+  };
+  /***************************************************************************
+      @brief Allow explicit conversions into a TCOD_Console pointer.  Same as calling get_data.
+
+      @versionadded{1.19}
+   */
+  [[nodiscard]] explicit operator TCOD_Console*() noexcept { return get_data(); };
+  /***************************************************************************
+      @brief Allow explicit conversions into a const TCOD_Console pointer.  Same as calling get_data.
+
+      @versionadded{1.19}
+   */
+  [[nodiscard]] explicit operator const TCOD_Console*() const noexcept { return get_data(); };
+
+  /***************************************************************************
+      @brief Initialize the root console.
+
+      @deprecated
+      This way of initializing libtcod is deprecated.  See tcod::new_context
+   */
+  [[deprecated(
+      "This way of initializing libtcod is deprecated.  See the documentation for how to use "
+      "tcod::new_context.")]] static void
+  initRoot(int w, int h, const char* title, bool fullscreen = false, TCOD_renderer_t renderer = TCOD_RENDERER_SDL);
+
   // clang-format off
-	/**
-	@PageName console_init
-	@PageTitle Initializing the console
-	@PageFather console
-	*/
-
-	static TCODConsole *root;
-
-	/**
-	@PageName console_init_root
-	@PageTitle Creating the game window
-	@PageFather console_init
-	@Cpp static void TCODConsole::initRoot (int w, int h, const char * title, bool fullscreen = false, TCOD_renderer_t renderer = TCOD_RENDERER_SDL)
-	@C void TCOD_console_init_root (int w, int h, const char * title, bool fullscreen, TCOD_renderer_t renderer)
-	@Py console_init_root (w, h, title, fullscreen = False, renderer = RENDERER_SDL)
-	@C#
-		static void TCODConsole::initRoot(int w, int h, string title)
-		static void TCODConsole::initRoot(int w, int h, string title, bool fullscreen)
-		static void TCODConsole::initRoot(int w, int h, string title, bool fullscreen, TCODRendererType renderer)
-	@Lua
-		tcod.console.initRoot(w,h,title) -- fullscreen = false, renderer = SDL
-		tcod.console.initRoot(w,h,title,fullscreen) -- renderer = SDL
-		tcod.console.initRoot(w,h,title,fullscreen,renderer)
-		-- renderers : tcod.GLSL, tcod.OpenGL, tcod.SDL
-	@Param w,h size of the console(in characters). The default font in libtcod (./terminal.png) uses 8x8 pixels characters.
-		You can change the font by calling TCODConsole::setCustomFont before calling initRoot.
-	@Param title title of the window. It's not visible when you are in fullscreen.
-		Note 1 : you can dynamically change the window title with TCODConsole::setWindowTitle
-	@Param fullscreen whether you start in windowed or fullscreen mode.
-		Note 1 : you can dynamically change this mode with TCODConsole::setFullscreen
-		Note 2 : you can get current mode with TCODConsole::isFullscreen
-	@Param renderer which renderer to use. Possible values are :
-    * TCOD_RENDERER_GLSL : works only on video cards with pixel shaders
-    * TCOD_RENDERER_OPENGL : works on all video cards supporting OpenGL 1.4
-    * TCOD_RENDERER_SDL : should work everywhere!
-		Note 1: if you select a renderer that is not supported by the player's machine, libtcod scan the lower renderers until it finds a working one.
-		Note 2: on recent video cards, GLSL results in up to 900% increase of framerates in the true color sample compared to SDL renderer.
-		Note 3: whatever renderer you use, it can always be overridden by the player through the libtcod.cfg file.
-		Note 4: you can dynamically change the renderer after calling initRoot with TCODSystem::setRenderer.
-		Note 5: you can get current renderer with TCODSystem::getRenderer. It might be different from the one you set in initRoot in case it's not supported on the player's computer.
-	@CppEx TCODConsole::initRoot(80, 50, "The Chronicles Of Doryen v0.1");
-	@CEx TCOD_console_init_root(80, 50, "The Chronicles Of Doryen v0.1", false, TCOD_RENDERER_OPENGL);
-	@PyEx libtcod.console_init_root(80, 50, 'The Chronicles Of Doryen v0.1')
-	@LuaEx tcod.console.initRoot(80,50,"The Chronicles Of Doryen v0.1")
-	*/
-  [[deprecated("This way of initializing libtcod is deprecated.  See the documentation for how to use tcod::new_context.")]]
-	static void initRoot(int w, int h, const char * title, bool fullscreen = false, TCOD_renderer_t renderer=TCOD_RENDERER_SDL);
 
 	/**
 	@PageName console_set_custom_font
@@ -567,7 +549,7 @@ class TCODLIB_API TCODConsole {
 	@Lua Console:clear()
 	@Param con in the C and Python versions, the offscreen console handler or NULL for the root console
 	*/
-	void clear();
+	void clear(){ TCOD_console_clear(data.get()); }
 
 	/**
 	@PageName console_draw_basic
@@ -1142,33 +1124,11 @@ class TCODLIB_API TCODConsole {
 	TCODLIB_FORMAT(8, 9)
 	void printFrame(int x,int y,int w,int h, bool clear=true, TCOD_bkgnd_flag_t flag = TCOD_BKGND_DEFAULT, const char *fmt=NULL, ...);
 
-	/**
-	@PageName console_read
-	@PageTitle Reading the content of the console
-	@PageFather console_draw
-	@FuncTitle Get the console's width
-	@FuncDesc This function returns the width of a console (either the root console or an offscreen console)
-	@Cpp int TCODConsole::getWidth() const
-	@C int TCOD_console_get_width(TCOD_console_t con)
-	@Py console_get_width(con)
-	@C# int TCODConsole::getWidth()
-	@Lua Console:getWidth()
-	@Param con in the C and Python versions, the offscreen console handler or NULL for the root console
-	*/
-	int getWidth() const;
+	/// @brief Return the width of this console.
+	int getWidth() const noexcept { return TCOD_console_get_width(data.get()); }
 
-	/**
-	@PageName console_read
-	@FuncTitle Get the console's height
-	@FuncDesc This function returns the height of a console (either the root console or an offscreen console)
-	@Cpp int TCODConsole::getHeight() const
-	@C int TCOD_console_get_height(TCOD_console_t con)
-	@Py console_get_height(con)
-	@C# int TCODConsole::getHeight()
-	@Lua Console:getHeight()
-	@Param con in the C and Python versions, the offscreen console handler or NULL for the root console
-	*/
-	int getHeight() const;
+	/// @brief Return the height of this console.
+	int getHeight() const noexcept { return TCOD_console_get_height(data.get()); }
 
 	/**
 	@PageName console_read
@@ -1325,510 +1285,167 @@ class TCODLIB_API TCODConsole {
 	*/
   [[deprecated("This function does not support contexts.")]]
 	static void flush();
-
-	/**
-	@PageName console_ascii
-	@PageTitle ASCII constants
-	@PageFather console_draw
-	@FuncDesc Some useful graphic characters in the terminal.bmp font. For the Python version, remove TCOD_ from the constants. C# and Lua is in parenthesis :
-		Single line walls:
-		TCOD_CHAR_HLINE=196 (HorzLine)
-		TCOD_CHAR_VLINE=179 (VertLine)
-		TCOD_CHAR_NE=191 (NE)
-		TCOD_CHAR_NW=218 (NW)
-		TCOD_CHAR_SE=217 (SE)
-		TCOD_CHAR_SW=192 (SW)
-
-		Double lines walls:
-		TCOD_CHAR_DHLINE=205 (DoubleHorzLine)
-		TCOD_CHAR_DVLINE=186 (DoubleVertLine)
-		TCOD_CHAR_DNE=187 (DoubleNE)
-		TCOD_CHAR_DNW=201 (DoubleNW)
-		TCOD_CHAR_DSE=188 (DoubleSE)
-		TCOD_CHAR_DSW=200 (DoubleSW)
-
-		Single line vertical/horizontal junctions (T junctions):
-		TCOD_CHAR_TEEW=180 (TeeWest)
-		TCOD_CHAR_TEEE=195 (TeeEast)
-		TCOD_CHAR_TEEN=193 (TeeNorth)
-		TCOD_CHAR_TEES=194 (TeeSouth)
-
-		Double line vertical/horizontal junctions (T junctions):
-		TCOD_CHAR_DTEEW=185 (DoubleTeeWest)
-		TCOD_CHAR_DTEEE=204 (DoubleTeeEast)
-		TCOD_CHAR_DTEEN=202 (DoubleTeeNorth)
-		TCOD_CHAR_DTEES=203 (DoubleTeeSouth)
-
-		Block characters:
-		TCOD_CHAR_BLOCK1=176 (Block1)
-		TCOD_CHAR_BLOCK2=177 (Block2)
-		TCOD_CHAR_BLOCK3=178 (Block3)
-
-		Cross-junction between two single line walls:
-		TCOD_CHAR_CROSS=197 (Cross)
-
-		Arrows:
-		TCOD_CHAR_ARROW_N=24 (ArrowNorth)
-		TCOD_CHAR_ARROW_S=25 (ArrowSouth)
-		TCOD_CHAR_ARROW_E=26 (ArrowEast)
-		TCOD_CHAR_ARROW_W=27 (ArrowWest)
-
-		Arrows without tail:
-		TCOD_CHAR_ARROW2_N=30 (ArrowNorthNoTail)
-		TCOD_CHAR_ARROW2_S=31 (ArrowSouthNoTail)
-		TCOD_CHAR_ARROW2_E=16 (ArrowEastNoTail)
-		TCOD_CHAR_ARROW2_W=17 (ArrowWestNoTail)
-
-		Double arrows:
-		TCOD_CHAR_DARROW_H=29 (DoubleArrowHorz)
-		TCOD_CHAR_ARROW_V=18 (DoubleArrowVert)
-
-		GUI stuff:
-		TCOD_CHAR_CHECKBOX_UNSET=224
-		TCOD_CHAR_CHECKBOX_SET=225
-		TCOD_CHAR_RADIO_UNSET=9
-		TCOD_CHAR_RADIO_SET=10
-
-		Sub-pixel resolution kit:
-		TCOD_CHAR_SUBP_NW=226 (SubpixelNorthWest)
-		TCOD_CHAR_SUBP_NE=227 (SubpixelNorthEast)
-		TCOD_CHAR_SUBP_N=228 (SubpixelNorth)
-		TCOD_CHAR_SUBP_SE=229 (SubpixelSouthEast)
-		TCOD_CHAR_SUBP_DIAG=230 (SubpixelDiagonal)
-		TCOD_CHAR_SUBP_E=231 (SubpixelEast)
-		TCOD_CHAR_SUBP_SW=232 (SubpixelSouthWest)
-
-		Miscellaneous characters:
-		TCOD_CHAR_SMILY = 1 (Smilie)
-		TCOD_CHAR_SMILY_INV = 2 (SmilieInv)
-		TCOD_CHAR_HEART = 3 (Heart)
-		TCOD_CHAR_DIAMOND = 4 (Diamond)
-		TCOD_CHAR_CLUB = 5 (Club)
-		TCOD_CHAR_SPADE = 6 (Spade)
-		TCOD_CHAR_BULLET = 7 (Bullet)
-		TCOD_CHAR_BULLET_INV = 8 (BulletInv)
-		TCOD_CHAR_MALE = 11 (Male)
-		TCOD_CHAR_FEMALE = 12 (Female)
-		TCOD_CHAR_NOTE = 13 (Note)
-		TCOD_CHAR_NOTE_DOUBLE = 14 (NoteDouble)
-		TCOD_CHAR_LIGHT = 15 (Light)
-		TCOD_CHAR_EXCLAM_DOUBLE = 19 (ExclamationDouble)
-		TCOD_CHAR_PILCROW = 20 (Pilcrow)
-		TCOD_CHAR_SECTION = 21 (Section)
-		TCOD_CHAR_POUND = 156 (Pound)
-		TCOD_CHAR_MULTIPLICATION = 158 (Multiplication)
-		TCOD_CHAR_FUNCTION = 159 (Function)
-		TCOD_CHAR_RESERVED = 169 (Reserved)
-		TCOD_CHAR_HALF = 171 (Half)
-		TCOD_CHAR_ONE_QUARTER = 172 (OneQuarter)
-		TCOD_CHAR_COPYRIGHT = 184 (Copyright)
-		TCOD_CHAR_CENT = 189 (Cent)
-		TCOD_CHAR_YEN = 190 (Yen)
-		TCOD_CHAR_CURRENCY = 207 (Currency)
-		TCOD_CHAR_THREE_QUARTERS = 243 (ThreeQuarters)
-		TCOD_CHAR_DIVISION = 246 (Division)
-		TCOD_CHAR_GRADE = 248 (Grade)
-		TCOD_CHAR_UMLAUT = 249 (Umlaut)
-		TCOD_CHAR_POW1 = 251 (Pow1)
-		TCOD_CHAR_POW3 = 252 (Pow2)
-		TCOD_CHAR_POW2 = 253 (Pow3)
-		TCOD_CHAR_BULLET_SQUARE = 254 (BulletSquare)
-	*/
-
-	/**
-	@PageName console_input
-	@PageTitle Handling user input
-	@PageDesc The user handling functions allow you to get keyboard and mouse input from the user, either for turn by turn games (the function wait until the user press a key or a mouse button), or real time games (non blocking function).
-	<b>WARNING : those functions also handle screen redraw event, so TCODConsole::flush function won't redraw screen if no user input function is called !</b>
-	@PageFather console
-	*/
-
-	/* deprecated as of 1.5.1 */
-  [[deprecated("This API is deprecated, use SDL_WaitEvent instead.")]]
-	static TCOD_key_t waitForKeypress(bool flush);
-	/* deprecated as of 1.5.1 */
-  [[deprecated("This API is deprecated, use SDL_PollEvent instead.")]]
-	static TCOD_key_t checkForKeypress(int flags=TCOD_KEY_RELEASED);
-
-	/**
-	@PageName console_blocking_input
-	@PageCategory Core
-	@PageFather console_input
-	@PageTitle Blocking user input
-	@PageDesc This function stops the application until an event occurs.
-	*/
-
-	/**
-	@PageName console_non_blocking_input
-	@PageTitle Non blocking user input
-	@PageFather console_input
-	@FuncDesc The preferred way to check for user input is to use checkForEvent below, but you can also get the status of any special key at any time with :
-	@Cpp static bool TCODConsole::isKeyPressed(TCOD_keycode_t key)
-	@C bool TCOD_console_is_key_pressed(TCOD_keycode_t key)
-	@Py console_is_key_pressed(key)
-	@C# static bool TCODConsole::isKeyPressed(TCODKeyCode key)
-	@Lua tcod.console.isKeyPressed(key)
-	@Param key Any key code defined in keycode_t except TCODK_CHAR (Char) and TCODK_NONE (NoKey)
-	*/
-	static bool isKeyPressed(TCOD_keycode_t key);
-
-	/**
-	@PageName console_offscreen
-	@PageFather console
-	@PageTitle Using off-screen consoles
-	@PageDesc The offscreen consoles allow you to draw on secondary consoles as you would do with the root console. You can then blit those secondary consoles on the root console. This allows you to use local coordinate space while rendering a portion of the final screen, and easily move components of the screen without modifying the rendering functions.
-	@FuncTitle Creating an offscreen console
-	@FuncDesc You can create as many off-screen consoles as you want by using this function. You can draw on them as you would do with the root console, but you cannot flush them to the screen. Else, you can blit them on other consoles, including the root console. See blit. The C version of this function returns a console handler that you can use in most console drawing functions.
-	@Cpp TCODConsole::TCODConsole(int w, int h)
-	@C TCOD_console_t TCOD_console_new(int w, int h)
-	@Py console_new(w,h)
-	@C# TCODConsole::TCODConsole(int w, int h)
-	@Lua tcod.Console(w,h)
-	@Param w,h the console size.
-		0 < w
-		0 < h
-	@CppEx
-		// Creating a 40x20 offscreen console, filling it with red and blitting it on the root console at position 5,5
-		TCODConsole *offscreenConsole = new TCODConsole(40,20);
-		offscreenConsole->setDefaultBackground(TCODColor::red);
-		offscreenConsole->clear();
-		TCODConsole::blit(offscreenConsole,0,0,40,20,TCODConsole::root,5,5,255);
-	@CEx
-		TCOD_console_t offscreen_console = TCOD_console_new(40,20);
-		TCOD_console_set_default_background(offscreen_console,TCOD_red);
-		TCOD_console_clear(offscreen_console);
-		TCOD_console_blit(offscreen_console,0,0,40,20,NULL,5,5,255);
-	@PyEx
-		offscreen_console = libtcod.console_new(40,20)
-		libtcod.console_set_background_color(offscreen_console,libtcod.red)
-		libtcod.console_clear(offscreen_console)
-		libtcod.console_blit(offscreen_console,0,0,40,20,0,5,5,255)
-	@LuaEx
-		-- Creating a 40x20 offscreen console, filling it with red and blitting it on the root console at position 5,5
-		offscreenConsole = tcod.Console(40,20)
-		offscreenConsole:setBackgroundColor(tcod.color.red)
-		offscreenConsole:clear()
-		tcod.console.blit(offscreenConsole,0,0,40,20,libtcod.TCODConsole_root,5,5,255)
-	*/
-	TCODConsole(int w, int h);
-
-	/**
-	@PageName console_offscreen
-	@FuncTitle Creating an offscreen console from a .asc or .apf file
-	@FuncDesc You can create an offscreen console from a file created with Ascii Paint with this constructor
-	@Cpp TCODConsole::TCODConsole(const char *filename)
-	@C TCOD_console_t TCOD_console_from_file(const char *filename)
-	@Param filename path to the .asc or .apf file created with Ascii Paint
-	@CppEx
-		// Creating an offscreen console, filling it with data from the .asc file
-		TCODConsole *offscreenConsole = new TCODConsole("myfile.asc");
-	@CEx
-		TCOD_console_t offscreen_console = TCOD_console_from_file("myfile.apf");
-	*/
-	TCODConsole(const char *filename);
-
-	/**
-	@PageName console_offscreen
-	@FuncTitle Loading an offscreen console from a .asc file
-	@FuncDesc You can load data from a file created with Ascii Paint with this function. When needed, the console will be resized to fit the file size. The function returns false if it couldn't read the file.
-	@Cpp bool TCODConsole::loadAsc(const char *filename)
-	@C bool TCOD_console_load_asc(TCOD_console_t con, const char *filename)
-	@Param con in the C and Python versions, the offscreen console handler
-	@Param filename path to the .asc file created with Ascii Paint
-	@CppEx
-		// Creating a 40x20 offscreen console
-		TCODConsole *offscreenConsole = new TCODConsole(40,20);
-		// possibly resizing it and filling it with data from the .asc file
-		offscreenConsole->loadAsc("myfile.asc");
-	@CEx
-		TCOD_console_t offscreen_console = TCOD_console_new(40,20);
-		TCOD_console_load_asc(offscreen_console,"myfile.asc");
-	*/
-	bool loadAsc(const char *filename);
-	/**
-	@PageName console_offscreen
-	@FuncTitle Loading an offscreen console from a .apf file
-	@FuncDesc You can load data from a file created with Ascii Paint with this function. When needed, the console will be resized to fit the file size. The function returns false if it couldn't read the file.
-	@Cpp bool TCODConsole::loadApf(const char *filename)
-	@C bool TCOD_console_load_apf(TCOD_console_t con, const char *filename)
-	@Param con in the C and Python versions, the offscreen console handler
-
-	@Param filename path to the .apf file created with Ascii Paint
-
-	@CppEx
-		// Creating a 40x20 offscreen console
-		TCODConsole *offscreenConsole = new TCODConsole(40,20);
-		// possibly resizing it and filling it with data from the .apf file
-		offscreenConsole->loadApf("myfile.apf");
-	@CEx
-		TCOD_console_t offscreen_console = TCOD_console_new(40,20);
-		TCOD_console_load_apf(offscreen_console,"myfile.asc");
-	*/
-	bool loadApf(const char *filename);
-
-    /**
-	@PageName console_offscreen
-	@FuncTitle Saving a console to a .asc file
-	@FuncDesc You can save data from a console to Ascii Paint format with this function. The function returns false if it couldn't write the file. This is the only ASC function that works also with the root console !
-	@Cpp bool TCODConsole::saveAsc(const char *filename) const
-	@C bool TCOD_console_save_asc(TCOD_console_t con, const char *filename)
-	@Param con in the C and Python versions, the offscreen console handler or NULL for the root console
-	@Param filename path to the .asc file to be created
-	@CppEx
-		console->saveAsc("myfile.asc");
-	@CEx
-		TCOD_console_save_asc(console,"myfile.asc");
-	*/
-	bool saveAsc(const char *filename) const;
-
-    /**
-	@PageName console_offscreen
-	@FuncTitle Saving a console to a .apf file
-	@FuncDesc You can save data from a console to Ascii Paint format with this function. The function returns false if it couldn't write the file. This is the only ASC function that works also with the root console !
-	@Cpp bool TCODConsole::saveApf(const char *filename) const
-	@C bool TCOD_console_save_apf(TCOD_console_t con, const char *filename)
-	@Param con in the C and Python versions, the offscreen console handler or NULL for the root console
-	@Param filename path to the .apf file to be created
-	@CppEx
-		console->saveApf("myfile.apf");
-	@CEx
-		TCOD_console_save_apf(console,"myfile.apf");
-	*/
-	bool saveApf(const char *filename) const;
-
-#ifndef TCOD_NO_ZLIB
-	bool loadXp(const char *filename) {
-		return TCOD_console_load_xp(data.get(), filename) != 0;
-	}
-	bool saveXp(const char *filename, int compress_level) {
-		return TCOD_console_save_xp(data.get(), filename, compress_level) != 0;
-	}
-#endif // TCOD_NO_ZLIB
-
-	/**
-	@PageName console_offscreen
-	@FuncTitle Blitting a console on another one
-	@FuncDesc This function allows you to blit a rectangular area of the source console at a specific position on a destination console. It can also simulate alpha transparency with the fade parameter.
-	@Cpp static void blit(const TCODConsole *src,int xSrc, int ySrc, int wSrc, int hSrc, TCODConsole *dst, int xDst, int yDst, float foregroundAlpha=1.0f, float backgroundAlpha=1.0f)
-	@C void TCOD_console_blit(TCOD_console_t src,int xSrc, int ySrc, int wSrc, int hSrc, TCOD_console_t dst, int xDst, int yDst, float foreground_alpha, float background_alpha)
-	@Py console_blit(src,xSrc,ySrc,xSrc,hSrc,dst,xDst,yDst,foregroundAlpha=1.0,backgroundAlpha=1.0)
-	@C#
-		static void TCODConsole::blit(TCODConsole src, int xSrc, int ySrc, int wSrc, int hSrc, TCODConsole dst, int xDst, int yDst)
-		static void TCODConsole::blit(TCODConsole src, int xSrc, int ySrc, int wSrc, int hSrc, TCODConsole dst, int xDst, int yDst, float foreground_alpha)
-		static void TCODConsole::blit(TCODConsole src, int xSrc, int ySrc, int wSrc, int hSrc, TCODConsole dst, int xDst, int yDst, float foreground_alpha, float background_alpha)
-	@Lua
-		tcod.console.blit(src, xSrc, ySrc, wSrc, hSrc, dst, xDst, yDst)
-		tcod.console.blit(src, xSrc, ySrc, wSrc, hSrc, dst, xDst, yDst, foreground_alpha)
-		tcod.console.blit(src, xSrc, ySrc, wSrc, hSrc, dst, xDst, yDst, foreground_alpha, background_alpha)
-	@Param src The source console that must be blitted on another one.
-	@Param xSrc,ySrc,wSrc,hSrc The rectangular area of the source console that will be blitted. If wSrc and/or hSrc == 0, the source console width/height are used
-	@Param dst The destination console.
-	@Param xDst,yDst Where to blit the upper-left corner of the source area in the destination console.
-	@Param foregroundAlpha,backgroundAlpha Alpha transparency of the blitted console.
-		0.0 => The source console is completely transparent. This function does nothing.
-		1.0 => The source console is opaque. Its cells replace the destination cells.
-		0 < fade < 1.0 => The source console is partially blitted, simulating real transparency.
-	@CppEx
-		// Cross-fading between two offscreen consoles. We use two offscreen consoles with the same size as the root console. We render a different screen on each offscreen console. When the user hits a key, we do a cross-fading from the first screen to the second screen.
-		TCODConsole *off1 = new TCODConsole(80,50);
-		TCODConsole *off2 = new TCODConsole(80,50);
-		... print screen1 on off1
-		... print screen2 of off2
-		// render screen1 in the game window
-		TCODConsole::blit(off1,0,0,80,50,TCODConsole::root,0,0);
-		TCODConsole::flush();
-		// wait or a keypress
-		TCODConsole::waitForKeypress(true);
-		// do a cross-fading from off1 to off2
-		for (int i=1; i <= 255; i++) {
-			TCODConsole::blit(off1,0,0,80,50,TCODConsole::root,0,0); // renders the first screen (opaque)
-			TCODConsole::blit(off2,0,0,80,50,TCODConsole::root,0,0,i/255.0,i/255.0); // renders the second screen (transparent)
-			TCODConsole::flush();
-		}
-	@CEx
-		TCOD_console_t off1 = TCOD_console_new(80,50);
-		TCOD_console_t off2 = TCOD_console_new(80,50);
-		int i;
-		... print screen1 on off1
-		... print screen2 of off2
-		// render screen1 in the game window
-		TCOD_console_blit(off1,0,0,80,50,NULL,0,0,1.0,1.0);
-		TCOD_console_flush();
-		// wait or a keypress
-		TCOD_console_wait_for_keypress(true);
-		// do a cross-fading from off1 to off2
-		for (i=1; i <= 255; i++) {
-			TCOD_console_blit(off1,0,0,80,50,NULL,0,0,1.0,1.0); // renders the first screen (opaque)
-			TCOD_console_blit(off2,0,0,80,50,NULL,0,0,i/255.0,i/255.0); // renders the second screen (transparent)
-			TCOD_console_flush();
-		}
-	@PyEx
-		off1 = libtcod.console_new(80,50)
-		off2 = libtcod.console_new(80,50)
-		... print screen1 on off1
-		... print screen2 of off2
-		# render screen1 in the game window
-		libtcod.console_blit(off1,0,0,80,50,0,0,0)
-		libtcod.console_flush()
-		# wait or a keypress
-		libtcod.console_wait_for_keypress(True)
-		# do a cross-fading from off1 to off2
-		for i in range(1,256) :
-			libtcod.console_blit(off1,0,0,80,50,0,0,0) # renders the first screen (opaque)
-			libtcod.console_blit(off2,0,0,80,50,0,0,0,i/255.0,i/255.0) # renders the second screen (transparent)
-			libtcod.console_flush()
-	@LuaEx
-		-- Cross-fading between two offscreen consoles. We use two offscreen consoles with the same size as the root console. We render a different screen on each offscreen console. When the user hits a key, we do a cross-fading from the first screen to the second screen.
-		off1 = tcod.Console(80,50)
-		off2 = tcod.Console(80,50)
-		... print screen1 on off1
-		... print screen2 of off2
-		-- render screen1 in the game window
-		root=libtcod.TCODConsole_root
-		tcod.console.blit(off1,0,0,80,50,root,0,0)
-		tcod.console.flush()
-		-- wait or a keypress
-		tcod.console.waitForKeypress(true)
-		-- do a cross-fading from off1 to off2
-		for i=1,255,1 do
-			tcod.console.blit(off1,0,0,80,50,root,0,0) -- renders the first screen (opaque)
-			tcod.console.blit(off2,0,0,80,50,root,0,0,i/255,i/255) -- renders the second screen (transparent)
-			tcod.console.flush()
-		end
-	*/
-  [[deprecated("This function has been replaced by tcod::blit.")]]
-	static void blit(const TCODConsole *src,int xSrc, int ySrc, int wSrc, int hSrc, TCODConsole *dst, int xDst, int yDst, float foreground_alpha=1.0f, float background_alpha=1.0f);
-	/**
-	@PageName console_offscreen
-	@FuncTitle Define a blit-transparent color
-	@FuncDesc This function defines a transparent background color for an offscreen console. All cells with this background color are ignored by the blit operation. You can use it to blit only some parts of the console.
-	@Cpp void TCODConsole::setKeyColor(const TCODColor &col)
-	@C void TCOD_console_set_key_color(TCOD_console_t con,TCOD_color_t col)
-	@Py console_set_key_color(con,col)
-	@C# void TCODConsole::setKeyColor(TCODColor col)
-	@Lua Console:setKeyColor(col)
-	@Param con in the C and Python versions, the offscreen console handler or NULL for the root console
-	@Param col the transparent background color
-	*/
-	void setKeyColor(const TCODColor &col);
-	/**
-	@PageName console_offscreen
-	@FuncTitle Destroying an offscreen console
-	@FuncDesc Use this function to destroy an offscreen console and release any resources allocated. Don't use it on the root console.
-	@Cpp TCODConsole::~TCODConsole()
-	@C void TCOD_console_delete(TCOD_console_t con)
-	@Py console_delete(con)
-	@C# void TCODConsole::Dispose()
-	@Lua through garbage collector
-	@Param con in the C and Python versions, the offscreen console handler
-	@CppEx
-		TCODConsole *off1 = new TCODConsole(80,50);
-		... use off1
-		delete off1; // destroy the offscreen console
-	@CEx
-		TCOD_console_t off1 = TCOD_console_new(80,50);
-		... use off1
-		TCOD_console_delete(off1); // destroy the offscreen console
-	@PyEx
-		off1 = libtcod.console_new(80,50)
-		... use off1
-		libtcod.console_delete(off1) # destroy the offscreen console
-	@LuaEx
-		off1 = tcod.Console(80,50)
-		... use off1
-		off1=nil -- release the reference
-	*/
-  [[deprecated("This function is a stub and will do nothing.")]]
-  static void setKeyboardRepeat(int initialDelay,int interval);
-  [[deprecated("This function is a stub and will do nothing.")]]
-  static void disableKeyboardRepeat();
   // clang-format on
 
-  [[deprecated("This function does nothing.")]] void setDirty(int x, int y, int w, int h);
-
-  // This conversion may be unsafe.
-  TCODConsole(TCOD_Console* console) : data{console} {}
   /***************************************************************************
-      @brief Construct a new TCODConsole object from a tcod::ConsolePtr.
-      \rst
-      .. versionadded:: 1.19
-      \endrst
+      @brief Wait until a key is pressed, then return that key.
+
+      @param flush If true then all any queue events will be dropped before waiting.
+
+      @deprecated
+      Since version 1.5.1: use SDL_WaitEvent instead
    */
-  explicit TCODConsole(tcod::ConsolePtr console) : data{std::move(console)} {}
-
-  // ctrl = TCOD_COLCTRL_1...TCOD_COLCTRL_5 or TCOD_COLCTRL_STOP
-  static const char* getColorControlString(TCOD_colctrl_t ctrl);
-  // ctrl = TCOD_COLCTRL_FORE_RGB or TCOD_COLCTRL_BACK_RGB
-  static const char* getRGBColorControlString(TCOD_colctrl_t ctrl, const TCODColor& col);
+  [[deprecated("This API is deprecated, use SDL_WaitEvent instead.")]] static TCOD_key_t waitForKeypress(bool flush);
   /***************************************************************************
-      Return a pointer to the underlying TCOD_Console struct.
-      \rst
-      .. versionadded:: 1.14
+      @brief Return a queued key event. If no key was pressed then returns a key with a keycode of TCODK_NONE.
 
-      .. versionchanged:: 1.19
-          This now returns a non-NULL pointer to the root console.
-      \endrst
+      @param flags Filter which types of events to return.
+
+      @deprecated
+      Since version 1.5.1: use SDL_PollEvent instead
+   */
+  [[deprecated("This API is deprecated, use SDL_PollEvent instead.")]] static TCOD_key_t checkForKeypress(
+      int flags = TCOD_KEY_RELEASED);
+  /***************************************************************************
+      @brief Return true of a key is held.
+
+      @deprecated
+      The SDL API should be used for this.
+   */
+  [[deprecated("Use SDL_GetKeyboardState instead.")]] static bool isKeyPressed(TCOD_keycode_t key);
+
+  /***************************************************************************
+      @brief Load an `.asc` (Ascii Paint) file into this console. Return true on success or false if the file couldn't
+      be read.
+
+      @details This call may resize the console.
+   */
+  bool loadAsc(const char* filename);
+  /***************************************************************************
+      @brief Load an `.apf` (Ascii Paint) file into this console. Return true on success or false if the file couldn't
+      be read.
+
+      @details This call may resize the console.
+   */
+  bool loadApf(const char* filename);
+  /***************************************************************************
+      @brief Save this console to an `.asc` file. Return true if successful.
+   */
+  bool saveAsc(const char* filename) const;
+  /***************************************************************************
+      @brief Save this console to an `.apf` file. Return true if successful.
+   */
+  bool saveApf(const char* filename) const;
+
+#ifndef TCOD_NO_ZLIB
+  bool loadXp(const char* filename) { return TCOD_console_load_xp(data.get(), filename) != 0; }
+  bool saveXp(const char* filename, int compress_level) {
+    return TCOD_console_save_xp(data.get(), filename, compress_level) != 0;
+  }
+#endif  // TCOD_NO_ZLIB
+  /***************************************************************************
+      @brief Blit from src to dest.
+
+      @deprecated This function has been replaced by tcod::blit
+   */
+  [[deprecated("This function has been replaced by tcod::blit.")]] static void blit(
+      const TCODConsole* src,
+      int xSrc,
+      int ySrc,
+      int wSrc,
+      int hSrc,
+      TCODConsole* dst,
+      int xDst,
+      int yDst,
+      float foreground_alpha = 1.0f,
+      float background_alpha = 1.0f);
+
+  /***************************************************************************
+      @brief Set the blit-transparent color.
+
+      All cells with this background color are ignored by the blit operation. You can use it to blit only some parts of
+      the console.
+   */
+  void setKeyColor(const TCODColor& col);
+
+  /// @brief Does nothing.
+  /// @deprecated
+  /// This function no longer does anything.
+  [[deprecated("This function is a stub and will do nothing.")]] static void setKeyboardRepeat(
+      [[maybe_unused]] int initialDelay, [[maybe_unused]] int interval) {}
+  /// @brief Does nothing.
+  /// @deprecated
+  /// This function no longer does anything.
+  [[deprecated("This function is a stub and will do nothing.")]] static void disableKeyboardRepeat() {}
+  /// @brief Does nothing.
+  /// @deprecated
+  /// This function no longer does anything.
+  [[deprecated("This function does nothing.")]] void setDirty(
+      [[maybe_unused]] int x, [[maybe_unused]] int y, [[maybe_unused]] int w, [[maybe_unused]] int h) {}
+  /***************************************************************************
+      @brief Return a color control as a string.
+
+      @param ctrl TCOD_COLCTRL_1...TCOD_COLCTRL_5 or TCOD_COLCTRL_STOP.
+
+      @deprecated
+      This function is not reentrant and should be avoided.
+      TCOD_colctrl_t can be cast into char directly, this function is unecessary.
+   */
+  [[deprecated(
+      "This function is not reentrant and should be avoided. "
+      "Use cast or %%c format specifier to convert TCOD_colctrl_t into a string.")]] static const char*
+  getColorControlString(TCOD_colctrl_t ctrl);
+  /***************************************************************************
+      @brief Return an RGB color control as a string.
+
+      @param ctrl TCOD_COLCTRL_FORE_RGB or TCOD_COLCTRL_BACK_RGB.
+      @param col RGB color to use.
+
+      @deprecated
+      This function is not reentrant and should be avoided.
+      TCOD_colctrl_t can be cast into char directly.
+      Keep in mind that UTF-8 print functions will expect color values encoded in UTF-8.
+   */
+  [[deprecated("This function is not reentrant and should be avoided.")]] static const char* getRGBColorControlString(
+      TCOD_colctrl_t ctrl, const TCODColor& col);
+  /***************************************************************************
+      @brief Return a pointer to the underlying TCOD_Console struct.
+
+      @versionadded{1.14}
+
+      @versionchanged{1.19}
+      This now returns a non-NULL pointer to the root console.
    */
   [[nodiscard]] auto get_data() noexcept -> TCOD_Console* { return get(); }
+  /***************************************************************************
+      @brief Return a const pointer to the underlying TCOD_Console struct.
+
+      @versionadded{1.14}
+
+      @versionchanged{1.19}
+      This now returns a non-NULL pointer to the root console.
+   */
   [[nodiscard]] auto get_data() const noexcept -> const TCOD_Console* { return get(); }
   /***************************************************************************
       @brief Return a pointer to the underlying TCOD_Console struct.
 
-      @return TCOD_Console*
-      \rst
-      .. versionadded:: 1.19
-      \endrst
+      @versionadded{1.19}
    */
   [[nodiscard]] auto get() noexcept -> TCOD_Console* {
     if (!data) return TCOD_sys_get_internal_console();
     return data.get();
   }
+  /***************************************************************************
+      @brief Return a const pointer to the underlying TCOD_Console struct.
+
+      @versionadded{1.19}
+   */
   [[nodiscard]] auto get() const noexcept -> const TCOD_Console* {
     if (!data) return TCOD_sys_get_internal_console();
     return data.get();
   }
-  /***************************************************************************
-      @brief Allow implicit conversions into a TCOD_Console reference.
-
-      \rst
-      .. versionadded:: 1.19
-      \endrst
-   */
-  [[nodiscard]] operator TCOD_Console&() {
-    TCOD_Console* out = data.get();
-    if (!out) out = TCOD_sys_get_internal_console();
-    if (!out) throw std::logic_error("Tried to get a reference to nullptr.");
-    return *out;
-  };
-  /***************************************************************************
-      @brief Allow implicit conversions into a const TCOD_Console reference.
-
-      \rst
-      .. versionadded:: 1.19
-      \endrst
-   */
-  [[nodiscard]] operator const TCOD_Console&() const {
-    const TCOD_Console* out = data.get();
-    if (!out) out = TCOD_sys_get_internal_console();
-    if (!out) throw std::logic_error("Tried to get a reference to nullptr.");
-    return *out;
-  };
-  /***************************************************************************
-      @brief Allow explicit conversions into a TCOD_Console pointer.  Same as calling get_data.
-
-      \rst
-      .. versionadded:: 1.19
-      \endrst
-   */
-  [[nodiscard]] explicit operator TCOD_Console*() noexcept { return get_data(); };
-  /***************************************************************************
-      @brief Allow explicit conversions into a const TCOD_Console pointer.  Same as calling get_data.
-
-      \rst
-      .. versionadded:: 1.19
-      \endrst
-   */
-  [[nodiscard]] explicit operator const TCOD_Console*() const noexcept { return get_data(); };
+  /// @private
+  static TCODConsole* root;
 
  private:
   tcod::ConsolePtr data{};

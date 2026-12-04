@@ -8,6 +8,12 @@ Versions since `1.7.0` only track ABI breaks and not API breaks.
 Versions since `2.0.0` only track API breaks and no longer guarantee ABI compatibility.
 
 ## [Unreleased]
+### Deprecated
+- `TCODConsole::isKeyPressed` should be replaced with `SDL_GetKeyboardState`.
+- `TCODConsole::getColorControlString`.
+
+### Security
+- `TCODConsole(int, int)` constructor now verifies initiation.
 
 ## [2.3.4] - 2026-12-02
 ### Fixed

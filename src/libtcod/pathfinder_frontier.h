@@ -39,6 +39,11 @@
 #include "error.h"
 #include "heapq.h"
 
+// This experimental module is abandoned in favor of https://github.com/libtcod/libtcod-path
+#define TCOD_DEPRECATED_PATH_FRONTIER \
+  TCOD_DEPRECATED(                    \
+      "This is unsupported and will be removed. Use path.h for stable pathfinders or see the libtcod-path library.")
+
 #define TCOD_PATHFINDER_MAX_DIMENSIONS 4
 
 struct TCOD_Frontier {
@@ -55,18 +60,18 @@ extern "C" {
 
     `ndim` is the number of dimensions.  Must be in the range `1 <= n <= 4`.
  */
-TCOD_PUBLIC TCOD_NODISCARD struct TCOD_Frontier* TCOD_frontier_new(int ndim);
+TCOD_PUBLIC TCOD_NODISCARD TCOD_DEPRECATED_PATH_FRONTIER struct TCOD_Frontier* TCOD_frontier_new(int ndim);
 /**
     Delete a pathfinder frontier.
  */
-TCOD_PUBLIC void TCOD_frontier_delete(struct TCOD_Frontier* frontier);
+TCOD_PUBLIC TCOD_DEPRECATED_PATH_FRONTIER void TCOD_frontier_delete(struct TCOD_Frontier* frontier);
 /**
     Pop the next node from this frontier.
 
     The popped node variables will placed in the `active_dist` and
     `active_index` attributes.
  */
-TCOD_PUBLIC TCOD_Error TCOD_frontier_pop(struct TCOD_Frontier* frontier);
+TCOD_PUBLIC TCOD_DEPRECATED_PATH_FRONTIER TCOD_Error TCOD_frontier_pop(struct TCOD_Frontier* frontier);
 /**
     Add a node to this frontier.
 
@@ -82,16 +87,16 @@ TCOD_PUBLIC TCOD_Error TCOD_frontier_pop(struct TCOD_Frontier* frontier);
     For A* this should be `dist` plus the maximum possible distance to the
     goal.
  */
-TCOD_PUBLIC TCOD_Error
+TCOD_PUBLIC TCOD_DEPRECATED_PATH_FRONTIER TCOD_Error
 TCOD_frontier_push(struct TCOD_Frontier* __restrict frontier, const int* __restrict index, int dist, int heuristic);
 /**
     Return the current number of nodes in this frontier.
  */
-TCOD_PUBLIC TCOD_NODISCARD int TCOD_frontier_size(const struct TCOD_Frontier* frontier);
+TCOD_PUBLIC TCOD_NODISCARD TCOD_DEPRECATED_PATH_FRONTIER int TCOD_frontier_size(const struct TCOD_Frontier* frontier);
 /**
     Remove all nodes from this frontier.
  */
-TCOD_PUBLIC TCOD_Error TCOD_frontier_clear(struct TCOD_Frontier* frontier);
+TCOD_PUBLIC TCOD_DEPRECATED_PATH_FRONTIER TCOD_Error TCOD_frontier_clear(struct TCOD_Frontier* frontier);
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus

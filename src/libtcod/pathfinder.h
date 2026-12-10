@@ -40,6 +40,11 @@
 #include "heapq.h"
 #include "portability.h"
 
+// This experimental module is abandoned in favor of https://github.com/libtcod/libtcod-path
+#define TCOD_DEPRECATED_PATHFINDER \
+  TCOD_DEPRECATED(                 \
+      "This is unsupported and will be removed. Use path.h stable pathfinders or see the libtcod-path library.")
+
 #define TCOD_PATHFINDER_MAX_DIMENSIONS 4
 
 struct TCOD_ArrayData {
@@ -68,18 +73,18 @@ struct TCOD_Pathfinder {
   struct TCOD_Heap heap;
 };
 
-TCODLIB_CAPI struct TCOD_Pathfinder* TCOD_pf_new(int ndim, const size_t* shape);
-TCODLIB_CAPI void TCOD_pf_delete(struct TCOD_Pathfinder* path);
+TCODLIB_CAPI TCOD_DEPRECATED_PATHFINDER struct TCOD_Pathfinder* TCOD_pf_new(int ndim, const size_t* shape);
+TCODLIB_CAPI TCOD_DEPRECATED_PATHFINDER void TCOD_pf_delete(struct TCOD_Pathfinder* path);
 
-TCODLIB_CAPI void TCOD_pf_set_distance_pointer(
+TCODLIB_CAPI TCOD_DEPRECATED_PATHFINDER void TCOD_pf_set_distance_pointer(
     struct TCOD_Pathfinder* path, void* data, int int_type, const size_t* strides);
-TCODLIB_CAPI void TCOD_pf_set_graph2d_pointer(
+TCODLIB_CAPI TCOD_DEPRECATED_PATHFINDER void TCOD_pf_set_graph2d_pointer(
     struct TCOD_Pathfinder* path, void* data, int int_type, const size_t* strides, int cardinal, int diagonal);
-TCODLIB_CAPI void TCOD_pf_set_traversal_pointer(
+TCODLIB_CAPI TCOD_DEPRECATED_PATHFINDER void TCOD_pf_set_traversal_pointer(
     struct TCOD_Pathfinder* path, void* data, int int_type, const size_t* strides);
 
-TCODLIB_CAPI int TCOD_pf_recompile(struct TCOD_Pathfinder* path);
-TCODLIB_CAPI int TCOD_pf_compute(struct TCOD_Pathfinder* path);
-TCODLIB_CAPI int TCOD_pf_compute_step(struct TCOD_Pathfinder* path);
+TCODLIB_CAPI TCOD_DEPRECATED_PATHFINDER int TCOD_pf_recompile(struct TCOD_Pathfinder* path);
+TCODLIB_CAPI TCOD_DEPRECATED_PATHFINDER int TCOD_pf_compute(struct TCOD_Pathfinder* path);
+TCODLIB_CAPI TCOD_DEPRECATED_PATHFINDER int TCOD_pf_compute_step(struct TCOD_Pathfinder* path);
 
 #endif  // TCOD_PATHFINDER_H

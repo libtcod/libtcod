@@ -12,6 +12,9 @@ Versions since `2.0.0` only track API breaks and no longer guarantee ABI compati
 - `TCODConsole::isKeyPressed` should be replaced with `SDL_GetKeyboardState`.
 - `TCODConsole::getColorControlString`.
 
+### Fixed
+- Number generators set to `TCOD_DISTRIBUTION_GAUSSIAN_INVERSE` or `TCOD_DISTRIBUTION_GAUSSIAN_RANGE_INVERSE` would incorrectly clamp values for `int` and `float` return types when `min > max`. https://github.com/libtcod/libtcod/pull/211
+
 ### Security
 - `TCODConsole(int, int)` constructor now verifies initialization.
 

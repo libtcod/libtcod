@@ -309,11 +309,13 @@ double TCOD_random_get_gaussian_double_range_inv(TCOD_Random* rng, double min, d
 }
 
 float TCOD_random_get_gaussian_float_range_inv(TCOD_Random* rng, float min, float max) {
+  SORT_MINMAX(min, max, float);
   const float ret = (float)TCOD_random_get_gaussian_double_range_inv(rng, (double)min, (double)max);
   return TCOD_CLAMP(min, max, ret);
 }
 
 int TCOD_random_get_gaussian_int_range_inv(TCOD_Random* rng, int min, int max) {
+  SORT_MINMAX(min, max, int);
   const double num = TCOD_random_get_gaussian_double_range_inv(rng, (double)min, (double)max);
   const int ret = (num >= 0.0 ? (int)(num + 0.5) : (int)(num - 0.5));
   return TCOD_CLAMP(min, max, ret);
@@ -331,12 +333,14 @@ double TCOD_random_get_gaussian_double_range_custom_inv(TCOD_Random* rng, double
 }
 
 float TCOD_random_get_gaussian_float_range_custom_inv(TCOD_Random* rng, float min, float max, float mean) {
+  SORT_MINMAX(min, max, float);
   const float ret =
       (float)TCOD_random_get_gaussian_double_range_custom_inv(rng, (double)min, (double)max, (double)mean);
   return TCOD_CLAMP(min, max, ret);
 }
 
 int TCOD_random_get_gaussian_int_range_custom_inv(TCOD_Random* rng, int min, int max, int mean) {
+  SORT_MINMAX(min, max, int);
   const double num = TCOD_random_get_gaussian_double_range_custom_inv(rng, (double)min, (double)max, (double)mean);
   const int ret = (num >= 0.0 ? (int)(num + 0.5) : (int)(num - 0.5));
   return TCOD_CLAMP(min, max, ret);

@@ -610,6 +610,9 @@ void TCOD_color_alpha_blend(TCOD_ColorRGBA* dst, const TCOD_ColorRGBA* src) {
     return;
   }
   uint8_t out_a = (uint8_t)(src->a + dst->a * (255 - src->a) / 255);
+  if (out_a == 0) {  // Both colors are fully transparent, avoid division by zero.
+    return;  // Leave dst unchanged.
+  }
   dst->r = alpha_blend_channel(dst->r, dst->a, src->r, src->a, out_a);
   dst->g = alpha_blend_channel(dst->g, dst->a, src->g, src->a, out_a);
   dst->b = alpha_blend_channel(dst->b, dst->a, src->b, src->a, out_a);

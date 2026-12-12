@@ -1,13 +1,16 @@
+#include <libtcod/globals.h>
+#include <libtcod/image.h>
+
 #include <array>
 #include <catch2/catch_all.hpp>
 #include <libtcod/color.hpp>
+#include <libtcod/console.hpp>
 #include <libtcod/tileset.hpp>
 #include <libtcod/tileset_bdf.hpp>
+#include <memory>
 #ifndef NO_SDL
 #include <SDL3/SDL.h>
 #include <libtcod/tileset_render.h>
-
-#include <memory>
 #endif
 
 #include "common.hpp"
@@ -181,6 +184,23 @@ TEST_CASE("Render a color-key tilesheet over the console background.", "[tileset
   CHECK(rendered[1] == TCOD_ColorRGBA{0, 0, 255, 255});
 }
 #endif
+
+TEST_CASE("Render transparent glyph pixels over a transparent background.", "[tileset]") {
+  const std::array<TCOD_ColorRGBA, 2> pixels{{{255, 255, 255, 255}, {255, 255, 255, 0}}};
+  const std::array<int, 1> charmap{{'A'}};
+  auto tileset = tcod::TilesetPtr{TCOD_tileset_load_raw(2, 1, pixels.data(), 1, 1, 1, charmap.data())};
+  REQUIRE(tileset);
+  auto console = tcod::Console{1, 1};
+  console.at({0, 0}) = {'A', {255, 0, 0, 255}, {0, 0, 255, 0}};
+  auto previous_tileset = tcod::TilesetPtr{TCOD_get_default_tileset()};
+  TCOD_set_default_tileset(tileset.get());
+  auto image = std::unique_ptr<TCOD_Image, decltype(&TCOD_image_delete)>{
+      TCOD_image_from_console(console.get()), TCOD_image_delete};
+  TCOD_set_default_tileset(previous_tileset.get());
+  REQUIRE(image);
+  CHECK(TCOD_image_get_pixel(image.get(), 0, 0) == TCOD_ColorRGB{255, 0, 0});
+  CHECK(TCOD_image_get_pixel(image.get(), 1, 0) == TCOD_ColorRGB{0, 0, 255});
+}
 
 #ifndef TCOD_NO_PNG
 TEST_CASE("Load tilesheet.") {

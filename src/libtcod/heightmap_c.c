@@ -200,17 +200,20 @@ float TCOD_heightmap_get_interpolated_value(const TCOD_heightmap_t* hm, float x,
   int iy = (int)fiy;
 
   if (ix >= hm->w - 1) {
-    ix = hm->w - 2;
+    ix = TCOD_MAX(0, hm->w - 2);
     fx = 1.0;
   }
   if (iy >= hm->h - 1) {
-    iy = hm->h - 2;
+    iy = TCOD_MAX(0, hm->h - 2);
     fy = 1.0;
   }
+  // A map one cell wide or tall has no next column or row, so sample the same one twice.
+  const int next_x = TCOD_MIN(ix + 1, hm->w - 1);
+  const int next_y = TCOD_MIN(iy + 1, hm->h - 1);
   const float c1 = GET_VALUE(hm, ix, iy);
-  const float c2 = GET_VALUE(hm, ix + 1, iy);
-  const float c3 = GET_VALUE(hm, ix, iy + 1);
-  const float c4 = GET_VALUE(hm, ix + 1, iy + 1);
+  const float c2 = GET_VALUE(hm, next_x, iy);
+  const float c3 = GET_VALUE(hm, ix, next_y);
+  const float c4 = GET_VALUE(hm, next_x, next_y);
   const float top = TCOD_LERP(c1, c2, fx);
   const float bottom = TCOD_LERP(c3, c4, fx);
   return TCOD_LERP(top, bottom, fy);

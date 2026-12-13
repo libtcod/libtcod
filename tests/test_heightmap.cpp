@@ -195,6 +195,26 @@ TEST_CASE("Heightmap normals remain flat for a missing axis", "[heightmap][norma
   REQUIRE(normal[2] == 1);
 }
 
+TEST_CASE("Interpolated values stay inside maps one cell wide or tall", "[heightmap][interpolate]") {
+  const bool one_column = GENERATE(true, false);
+  auto hm = one_column ? TCODHeightMap{1, 3} : TCODHeightMap{3, 1};
+  hm.values[0] = 1e8f;
+  hm.values[1] = 1.0f;
+  hm.values[2] = 2.0f;
+  for (const float t : {0.f, 1.f, 1.5f, 2.f, 3.f}) {
+    const float x = one_column ? 0.f : t;
+    const float y = one_column ? t : 0.f;
+    CAPTURE(one_column, x, y);
+    const float expected = t >= 2.f ? 2.0f : t == 1.5f ? 1.5f : t == 1.f ? 1.0f : 1e8f;
+    REQUIRE(hm.getInterpolatedValue(x, y) == expected);
+    REQUIRE(hm.getInterpolatedValue(one_column ? 5.f : x, one_column ? y : 5.f) == expected);
+  }
+  auto single = TCODHeightMap{1, 1};
+  single.values[0] = 7.0f;
+  REQUIRE(single.getInterpolatedValue(0.f, 0.f) == 7.0f);
+  REQUIRE(single.getInterpolatedValue(0.5f, 2.f) == 7.0f);
+}
+
 TEST_CASE("TCOD_heightmap_kernel_transform null handling", "[heightmap][kernel]") {
   // Identity kernel for simple testing
   const int dx[] = {0};

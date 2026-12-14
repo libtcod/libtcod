@@ -21,3 +21,13 @@ TEST_CASE("Inverse Gaussian distributions accept bounds in either order") {
   TCOD_random_delete(reversed);
   TCOD_random_delete(ordered);
 }
+
+TEST_CASE("Dice strings without a d stop at their end") {
+  // A second string after the terminator would be read as the faces and modifier if the parser stepped over it.
+  const char dice_str[] = {'4', '\0', '+', '7', '\0'};
+  const TCOD_dice_t dice = TCOD_random_dice_new(dice_str);
+  REQUIRE(dice.nb_rolls == 4);
+  REQUIRE(dice.nb_faces == 0);
+  REQUIRE(dice.addsub == 0.0f);
+  REQUIRE(dice.multiplier == 1.0f);
+}

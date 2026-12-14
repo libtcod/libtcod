@@ -1,4 +1,6 @@
 #include <catch2/catch_all.hpp>
+#include <filesystem>
+#include <fstream>
 #include <libtcod/parser.hpp>
 
 #include "common.hpp"
@@ -202,4 +204,31 @@ TEST_CASE("Parse sample2.cfg") {
 
   parser.run(get_file("cfg/sample2.cfg").c_str(), NULL);
   REQUIRE(TCOD_get_error() == std::string(""));
+}
+
+TEST_CASE("Parser reports a dice value without a d") {
+  TCOD_clear_error();
+  const auto cfg_path = std::filesystem::temp_directory_path() / "libtcod_test_dice_without_d.cfg";
+  {
+    auto file = std::ofstream(cfg_path);
+    file << "myStruct \"struct_name\" {\n\tdice_field=\"5\"\n}\n";
+  }
+  TCODParser parser{};
+  TCODParserStruct* my_struct = parser.newStructure("myStruct");
+  my_struct->addProperty("dice_field", TCOD_TYPE_DICE, true);
+  parser.run(cfg_path.string().c_str(), NULL);
+  REQUIRE_THAT(TCOD_get_error(), Catch::Matchers::ContainsSubstring("bad dice format"));
+
+  // The struct left open by the failed run must not prefix the properties of the next one.
+  {
+    auto file = std::ofstream(cfg_path);
+    file << "myStruct \"struct_name\" {\n\tint_field=3\n}\n";
+  }
+  TCOD_clear_error();
+  TCODParser next_parser{};
+  next_parser.newStructure("myStruct")->addProperty("int_field", TCOD_TYPE_INT, true);
+  next_parser.run(cfg_path.string().c_str(), NULL);
+  std::filesystem::remove(cfg_path);
+  REQUIRE(TCOD_get_error() == std::string(""));
+  REQUIRE(next_parser.getIntProperty("myStruct.int_field") == 3);
 }

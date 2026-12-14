@@ -287,9 +287,11 @@ TCOD_value_t TCOD_parse_dice_value(void) {
   }
   ptr = strchr(begin, 'D');
   if (!ptr) ptr = strchr(begin, 'd');
-  if (!ptr)
+  if (!ptr) {
     TCOD_parser_error(
         "parseDiceValue : bad dice format. [<m>(x|*)]<n>(D|d)<f>[(+|-)<a>] expected instead of '%s'", lex->tok);
+    return ret;
+  }
   *ptr = 0;
   /* parse nb_rolls */
   ret.dice.nb_rolls = atoi(begin);

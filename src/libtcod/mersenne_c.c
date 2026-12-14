@@ -472,7 +472,8 @@ TCOD_dice_t TCOD_random_dice_new(const char* dice_str) {
   TCOD_strscpy(tmp, dice_str, sizeof(tmp));
   tmp[length] = '\0';
   dice.nb_rolls = atoi(tmp);
-  dice_str += length + 1;
+  dice_str += length;
+  if (*dice_str) ++dice_str;  // Skip the 'd', without stepping past the end of a string that has none.
   /* get faces */
   length = strcspn(dice_str, "-+");
   TCOD_strscpy(tmp, dice_str, sizeof(tmp));

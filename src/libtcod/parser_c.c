@@ -678,11 +678,13 @@ void TCOD_parser_delete(TCOD_Parser* parser) {
 
 /* parse a file */
 static struct TCOD_List* default_props;
+static char cur_prop_name[512] = "";
 /* triggers callbacks in the listener for each event during parsing */
 void TCOD_parser_run(TCOD_Parser* parser, const char* filename, TCOD_parser_listener_t* _listener) {
   if (!_listener && !parser->props) parser->props = TCOD_list_new();
   listener = _listener ? _listener : &default_listener;
   default_props = parser->props;
+  cur_prop_name[0] = '\0';  // Drop structs left open by a previous run that stopped on an error.
   lex = TCOD_lex_new(symbols, keywords, "//", "/*", "*/", NULL, "\"", TCOD_LEX_FLAG_NESTING_COMMENT);
   if (!TCOD_lex_set_data_file(lex, (char*)filename)) {
     char buf[1024];
@@ -774,7 +776,6 @@ typedef struct {
   TCOD_value_type_t type;
   TCOD_value_t value;
 } prop_t;
-static char cur_prop_name[512] = "";
 static bool default_new_struct(TCOD_ParserStruct* str, const char* name) {
   (void)name;  // Ignored parameters.
   if (cur_prop_name[0]) strcat(cur_prop_name, ".");

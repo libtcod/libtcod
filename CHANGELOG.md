@@ -16,7 +16,7 @@ Versions since `2.0.0` only track API breaks and no longer guarantee ABI compati
 - Number generators set to `TCOD_DISTRIBUTION_GAUSSIAN_INVERSE` or `TCOD_DISTRIBUTION_GAUSSIAN_RANGE_INVERSE` would incorrectly clamp values for `int` and `float` return types when `min > max`. https://github.com/libtcod/libtcod/pull/211
 - `TCOD_color_alpha_blend` could divide by zero when both colors had zero alpha, which affected `TCOD_tileset_render_to_surface` and `TCOD_image_from_console`/`TCOD_image_refresh_console` when rendering transparent glyphs over a background with zero alpha. https://github.com/libtcod/libtcod/pull/213
 - `TCOD_heightmap_get_interpolated_value` read outside of the heightmap when it was only one cell wide or tall. https://github.com/libtcod/libtcod/pull/214
-- A parsed dice property without a `d`, such as `"5"`, crashed after reporting its error, and `TCOD_random_dice_new` read past the end of such a string.
+- A parsed dice property without a `d`, such as `"5"`, crashed after reporting its error, and `TCOD_random_dice_new` read past the end of such a string. https://github.com/libtcod/libtcod/pull/215
 
 ### Security
 - `TCODConsole(int, int)` constructor now verifies initialization.

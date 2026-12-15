@@ -126,7 +126,7 @@ void TCODBsp::splitRecursive(
   bool horiz;
   if (!randomizer) randomizer = TCODRandom::getInstance();
   // promote square rooms
-  if (h < 2 * minVSize || w > h * maxHRatio)
+  if (h < 2 * minVSize || (w >= 2 * minHSize && w > h * maxHRatio))
     horiz = false;
   else if (w < 2 * minHSize || h > w * maxVRatio)
     horiz = true;

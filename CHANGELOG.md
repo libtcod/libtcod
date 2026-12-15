@@ -18,6 +18,7 @@ Versions since `2.0.0` only track API breaks and no longer guarantee ABI compati
 - `TCOD_heightmap_get_interpolated_value` read outside of the heightmap when it was only one cell wide or tall. https://github.com/libtcod/libtcod/pull/214
 - A parsed dice property without a `d`, such as `"5"`, crashed after reporting its error, and `TCOD_random_dice_new` read past the end of such a string. A parse stopped by an error no longer leaves its open struct as a prefix of the default listener's properties in later parses. https://github.com/libtcod/libtcod/pull/215
 - `TCOD_heightmap_kernel_transform` and `TCOD_heightmap_kernel_transform_out` wrote NaN or infinity to cells where every kernel offset fell outside of the heightmap or the in bounds weights added up to zero. Cells whose in bounds weights add up to zero or less now keep their source value.
+- `TCOD_bsp_split_recursive` and `TCODBsp::splitRecursive` split a node vertically when it was wider than `maxHRatio` allowed but narrower than twice `minHSize`, which made partitions narrower than `minHSize`. Such nodes are now split horizontally.
 
 ### Security
 - `TCODConsole(int, int)` constructor now verifies initialization.

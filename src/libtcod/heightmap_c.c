@@ -461,15 +461,18 @@ void TCOD_heightmap_kernel_transform_out(
       if (!mask || mask[idx]) {
         float val = 0.0f;
         float totalWeight = 0.0f;
+        bool any_in_bounds = false;
         for (int i = 0; i < kernel_size; ++i) {
           const int nx = x + dx[i];
           const int ny = y + dy[i];
           if (TCOD_heightmap_in_bounds(hm_src, nx, ny)) {
             val += weight[i] * GET_VALUE(hm_src, nx, ny);
             totalWeight += weight[i];
+            any_in_bounds = true;
           }
         }
-        hm_dst->values[idx] = val / totalWeight;
+        // A kernel entirely outside of the map has nothing to average, keep the source value
+        hm_dst->values[idx] = any_in_bounds ? val / totalWeight : hm_src->values[idx];
       }
     }
   }

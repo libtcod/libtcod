@@ -475,6 +475,27 @@ TEST_CASE("TCOD_heightmap_kernel_transform edge handling", "[heightmap][kernel]"
   }
 }
 
+TEST_CASE("Kernel transforms keep cells whose kernel is outside of the map", "[heightmap][kernel]") {
+  // Horizontal neighbors only, a one column map has none of them
+  const int dx[] = {-1, 1};
+  const int dy[] = {0, 0};
+  const float weight[] = {1, 1};
+  TCOD_heightmap_t* hm = TCOD_heightmap_new(1, 3);
+  REQUIRE(hm != nullptr);
+  for (int y = 0; y < 3; ++y) TCOD_heightmap_set_value(hm, 0, y, (float)(y + 1));
+
+  TCOD_heightmap_t* dst = TCOD_heightmap_new(1, 3);
+  REQUIRE(dst != nullptr);
+  TCOD_heightmap_kernel_transform_out(hm, dst, 2, dx, dy, weight, nullptr);
+  TCOD_heightmap_kernel_transform(hm, 2, dx, dy, weight, -FLT_MAX, FLT_MAX);
+  for (int y = 0; y < 3; ++y) {
+    REQUIRE(TCOD_heightmap_get_value(dst, 0, y) == (float)(y + 1));
+    REQUIRE(TCOD_heightmap_get_value(hm, 0, y) == (float)(y + 1));
+  }
+  TCOD_heightmap_delete(dst);
+  TCOD_heightmap_delete(hm);
+}
+
 TEST_CASE("Heightmap slopes are nonnegative inclinations", "[heightmap][slope]") {
   const auto axis = GENERATE(0, 1);
   const auto sign = GENERATE(-1.0f, 1.0f);

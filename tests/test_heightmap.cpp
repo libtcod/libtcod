@@ -496,6 +496,29 @@ TEST_CASE("Kernel transforms keep cells whose kernel is outside of the map", "[h
   TCOD_heightmap_delete(hm);
 }
 
+TEST_CASE("Kernel transforms keep cells whose kernel weights add up to zero", "[heightmap][kernel]") {
+  const int dx[] = {0, 0};
+  const int dy[] = {-1, 1};
+  const float weight[] = {0, 0};
+  TCOD_heightmap_t* hm = TCOD_heightmap_new(2, 3);
+  REQUIRE(hm != nullptr);
+  for (int y = 0; y < 3; ++y) {
+    for (int x = 0; x < 2; ++x) TCOD_heightmap_set_value(hm, x, y, (float)(y * 2 + x + 1));
+  }
+  TCOD_heightmap_t* dst = TCOD_heightmap_new(2, 3);
+  REQUIRE(dst != nullptr);
+  TCOD_heightmap_kernel_transform_out(hm, dst, 2, dx, dy, weight, nullptr);
+  TCOD_heightmap_kernel_transform(hm, 2, dx, dy, weight, -FLT_MAX, FLT_MAX);
+  for (int y = 0; y < 3; ++y) {
+    for (int x = 0; x < 2; ++x) {
+      REQUIRE(TCOD_heightmap_get_value(dst, x, y) == (float)(y * 2 + x + 1));
+      REQUIRE(TCOD_heightmap_get_value(hm, x, y) == (float)(y * 2 + x + 1));
+    }
+  }
+  TCOD_heightmap_delete(dst);
+  TCOD_heightmap_delete(hm);
+}
+
 TEST_CASE("Heightmap slopes are nonnegative inclinations", "[heightmap][slope]") {
   const auto axis = GENERATE(0, 1);
   const auto sign = GENERATE(-1.0f, 1.0f);

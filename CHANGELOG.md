@@ -17,6 +17,7 @@ Versions since `2.0.0` only track API breaks and no longer guarantee ABI compati
 - `TCOD_color_alpha_blend` could divide by zero when both colors had zero alpha, which affected `TCOD_tileset_render_to_surface` and `TCOD_image_from_console`/`TCOD_image_refresh_console` when rendering transparent glyphs over a background with zero alpha. https://github.com/libtcod/libtcod/pull/213
 - `TCOD_heightmap_get_interpolated_value` read outside of the heightmap when it was only one cell wide or tall. https://github.com/libtcod/libtcod/pull/214
 - A parsed dice property without a `d`, such as `"5"`, crashed after reporting its error, and `TCOD_random_dice_new` read past the end of such a string. A parse stopped by an error no longer leaves its open struct as a prefix of the default listener's properties in later parses. https://github.com/libtcod/libtcod/pull/215
+- `TCOD_heightmap_kernel_transform` and `TCOD_heightmap_kernel_transform_out` wrote NaN or infinity to cells where every kernel offset fell outside of the heightmap or the in bounds weights added up to zero. Cells whose in bounds weights add up to zero or less now keep their source value.
 
 ### Security
 - `TCODConsole(int, int)` constructor now verifies initialization.

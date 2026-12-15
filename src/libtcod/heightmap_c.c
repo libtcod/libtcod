@@ -469,7 +469,8 @@ void TCOD_heightmap_kernel_transform_out(
             totalWeight += weight[i];
           }
         }
-        hm_dst->values[idx] = val / totalWeight;
+        // Nothing to average when no weight is in bounds or the weights do not add up, keep the source value
+        hm_dst->values[idx] = totalWeight > 0.0f ? val / totalWeight : hm_src->values[idx];
       }
     }
   }

@@ -20,6 +20,7 @@ Versions since `2.0.0` only track API breaks and no longer guarantee ABI compati
 - `TCOD_heightmap_kernel_transform` and `TCOD_heightmap_kernel_transform_out` wrote NaN or infinity to cells where every kernel offset fell outside of the heightmap or the in bounds weights added up to zero. Cells whose in bounds weights add up to zero or less now keep their source value.
 - `TCOD_bsp_split_recursive` and `TCODBsp::splitRecursive` split a node vertically when it was wider than `maxHRatio` allowed but narrower than twice `minHSize`, which made partitions narrower than `minHSize`. Such nodes are now split horizontally.
 - `TCOD_zip_get_data` and `TCODZip::getData` did not skip the stored bytes past `nbBytes` as documented, so later reads from the buffer returned the leftover data.
+- `TCOD_zip_save_to_file` and `TCODZip::saveToFile` padded the last partial word of the buffer in place, so data put after a save was stored after the padding and a second save wrote it shifted and cut short.
 
 ### Security
 - `TCODConsole(int, int)` constructor now verifies initialization.

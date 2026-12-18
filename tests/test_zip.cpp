@@ -112,4 +112,23 @@ TEST_CASE("TCODZip getData skips stored bytes past nbBytes") {
     }
   }
 }
+TEST_CASE("TCODZip saveToFile twice") {
+  const auto temp_dir = std::filesystem::temp_directory_path();
+  const auto zip_path = temp_dir / SAVE_FILE_NAME;
+  for (int first = 0; first <= 17; ++first) {
+    for (int second = 1; second <= 17; ++second) {
+      {
+        auto zip = TCODZip{};
+        for (int i = 0; i < first; ++i) zip.putChar(static_cast<char>('a' + i));
+        zip.saveToFile(zip_path);
+        for (int i = 0; i < second; ++i) zip.putChar(static_cast<char>('A' + i));
+        zip.saveToFile(zip_path);
+      }
+      auto zip = TCODZip{};
+      zip.loadFromFile(zip_path);
+      for (int i = 0; i < first; ++i) REQUIRE(zip.getChar() == static_cast<char>('a' + i));
+      for (int i = 0; i < second; ++i) REQUIRE(zip.getChar() == static_cast<char>('A' + i));
+    }
+  }
+}
 #endif  // TCOD_NO_ZLIB

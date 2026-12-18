@@ -122,13 +122,17 @@ void TCODBsp::splitOnce(bool horizontal_, int position_) {
 
 void TCODBsp::splitRecursive(
     TCODRandom* randomizer, int nb, int minHSize, int minVSize, float maxHRatio, float maxVRatio) {
-  if (nb == 0 || (w < 2 * minHSize && h < 2 * minVSize)) return;
+  const bool can_split_x = (w >= 2 * minHSize);  // Wide enough to split along x
+  const bool can_split_y = (h >= 2 * minVSize);  // Tall enough to split along y
+  if (nb == 0 || (!can_split_x && !can_split_y)) return;
+  const bool must_split_x = (w > h * maxHRatio);  // Too wide
+  const bool must_split_y = (h > w * maxVRatio);  // Too tall
   bool horiz;
   if (!randomizer) randomizer = TCODRandom::getInstance();
   // promote square rooms
-  if (h < 2 * minVSize || w > h * maxHRatio)
+  if (can_split_x && (!can_split_y || must_split_x))
     horiz = false;
-  else if (w < 2 * minHSize || h > w * maxVRatio)
+  else if (can_split_y && (!can_split_x || must_split_y))
     horiz = true;
   else
     horiz = randomizer->getInt(0, 1) == 0;

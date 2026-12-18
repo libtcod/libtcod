@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <libtcod/zip.hpp>
+#include <string>
 
 static constexpr auto SAVE_FILE_NAME = "libtcod_unittest_file.sav";
 
@@ -81,6 +82,34 @@ TEST_CASE("TCODZip 64bit") {
     REQUIRE(zip.get<int>() == 42);
     REQUIRE(zip.get<std::string>() == "foobar");
     REQUIRE(zip.get<int>() == -42);
+  }
+}
+
+TEST_CASE("TCODZip getData skips stored bytes past nbBytes") {
+  const auto temp_dir = std::filesystem::temp_directory_path();
+  const auto zip_path = temp_dir / SAVE_FILE_NAME;
+  static const char SOURCE[12] = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'};
+  for (int prefix = 0; prefix < 8; ++prefix) {
+    for (int stored = 1; stored <= 12; ++stored) {
+      for (int read = 0; read <= stored; ++read) {
+        {
+          auto zip = TCODZip{};
+          for (int i = 0; i < prefix; ++i) zip.putChar('p');
+          zip.putData(stored, SOURCE);
+          zip.putInt(42);
+          zip.putChar('z');
+          zip.saveToFile(zip_path);
+        }
+        auto zip = TCODZip{};
+        zip.loadFromFile(zip_path);
+        for (int i = 0; i < prefix; ++i) REQUIRE(zip.getChar() == 'p');
+        char out[12] = {};
+        REQUIRE(zip.getData(read, out) == stored);
+        REQUIRE(std::string(out, read) == std::string(SOURCE, read));
+        REQUIRE(zip.getInt() == 42);
+        REQUIRE(zip.getChar() == 'z');
+      }
+    }
   }
 }
 #endif  // TCOD_NO_ZLIB

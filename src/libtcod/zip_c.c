@@ -358,10 +358,8 @@ int TCOD_zip_get_data(TCOD_zip_t zip, int nbBytes, void* data) {
   in += b_offset; /* the data address in buffer */
   /* copy it to data */
   char* out = (char*)data;
-  for (int i = 0; i < TCOD_MIN(length, nbBytes); ++i) {
-    *(out++) = *(in++);
-    ++b_offset;
-  }
+  for (int i = 0; i < TCOD_MIN(length, nbBytes); ++i) *(out++) = *(in++);
+  b_offset += length; /* also skip the stored bytes that did not fit in data */
   /* update ibuffer */
   zip->offset = (b_offset + sizeof(uintptr_t) - 1) / sizeof(uintptr_t);
   zip->isize = b_offset % sizeof(uintptr_t);

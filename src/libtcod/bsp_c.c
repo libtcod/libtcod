@@ -158,14 +158,18 @@ void TCOD_bsp_split_once(TCOD_bsp_t* node, bool horizontal, int position) {
 
 void TCOD_bsp_split_recursive(
     TCOD_bsp_t* node, TCOD_Random* randomizer, int nb, int minHSize, int minVSize, float maxHRatio, float maxVRatio) {
+  const bool can_split_x = (node->w >= 2 * minHSize); /* Wide enough to split along x */
+  const bool can_split_y = (node->h >= 2 * minVSize); /* Tall enough to split along y */
+  const bool must_split_x = (node->w > node->h * maxHRatio); /* Too wide */
+  const bool must_split_y = (node->h > node->w * maxVRatio); /* Too tall */
   bool horiz;
   int position;
-  if (nb == 0 || (node->w < 2 * minHSize && node->h < 2 * minVSize)) return;
+  if (nb == 0 || (!can_split_x && !can_split_y)) return;
   if (!randomizer) randomizer = TCOD_random_get_instance();
   /* promote square rooms */
-  if (node->h < 2 * minVSize || (node->w >= 2 * minHSize && node->w > node->h * maxHRatio))
+  if (can_split_x && (!can_split_y || must_split_x))
     horiz = false;
-  else if (node->w < 2 * minHSize || node->h > node->w * maxVRatio)
+  else if (can_split_y && (!can_split_x || must_split_y))
     horiz = true;
   else
     horiz = (TCOD_random_get_int(randomizer, 0, 1) == 0);

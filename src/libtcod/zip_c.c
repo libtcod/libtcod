@@ -202,20 +202,21 @@ int TCOD_zip_save_to_file(TCOD_zip_t zip, const char* filename) {
     gzclose(file);
     return 0;
   }
-  if (zip->isize > 0) {
-    /* send remaining bytes from ibuffer to buffer */
-    if (!zip->buffer) zip->buffer = TCOD_list_new();
-    TCOD_list_push(zip->buffer, (void*)zip->ibuffer);
-    zip->isize = 0;
-    zip->ibuffer = 0;
-  }
-  void* buffer = (void*)TCOD_list_begin(zip->buffer);
-  int result = gzwrite(file, buffer, length);
-  if (result != length) {
+  /* write the full words, then the bytes still in ibuffer, without changing the zip,
+     so that more data can be put and saved again */
+  const int full_bytes = length - zip->isize;
+  if (full_bytes > 0 && gzwrite(file, (void*)TCOD_list_begin(zip->buffer), full_bytes) != full_bytes) {
     gzclose(file);
     return 0;
   }
-  result = gzclose(file);
+  if (zip->isize > 0) {
+    uintptr_t tail = zip->ibuffer;
+    if (gzwrite(file, &tail, zip->isize) != zip->isize) {
+      gzclose(file);
+      return 0;
+    }
+  }
+  int result = gzclose(file);
   if (result != Z_OK) return 0;
   return length;
 }

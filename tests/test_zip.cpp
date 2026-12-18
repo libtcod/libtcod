@@ -90,7 +90,7 @@ TEST_CASE("TCODZip getData skips stored bytes past nbBytes") {
   const auto zip_path = temp_dir / SAVE_FILE_NAME;
   static const char SOURCE[12] = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'};
   for (int prefix = 0; prefix < 8; ++prefix) {
-    for (int stored = 1; stored <= 12; ++stored) {
+    for (int stored = 0; stored <= 12; ++stored) {
       for (int read = 0; read <= stored; ++read) {
         {
           auto zip = TCODZip{};

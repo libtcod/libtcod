@@ -97,7 +97,7 @@ The method used to find dependencies can be changed by setting the following cac
 
 | Cache Variable   | Default | Options | Notes |
 | ---------------- | ------- | ------- | ----- |
-| LIBTCOD_SDL3     | ON      | ON, OFF | Support for libtcod contexts.
+| LIBTCOD_SDL      | ON      | ON, OFF | Support for libtcod contexts.
 | LIBTCOD_ZLIB     | ON      | ON, OFF | Support for REXPaint and TCODZip.
 | LIBTCOD_LODEPNG  | ON      | ON, OFF, vendored |
 | LIBTCOD_UTF8PROC | ON      | ON, OFF, vendored | Support for console printing functions.

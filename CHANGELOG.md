@@ -8,6 +8,9 @@ Versions since `1.7.0` only track ABI breaks and not API breaks.
 Versions since `2.0.0` only track API breaks and no longer guarantee ABI compatibility.
 
 ## [Unreleased]
+### CMake
+- `LIBTCOD_SDL3` option was renamed to `LIBTCOD_SDL` option. Scripts setting `LIBTCOD_SDL3` will still work.
+
 ### Deprecated
 - `TCODConsole::isKeyPressed` should be replaced with `SDL_GetKeyboardState`.
 - `TCODConsole::getColorControlString`.

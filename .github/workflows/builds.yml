@@ -99,12 +99,12 @@ jobs:
             triplet: arm64-linux
             shared: dynamic
             config: Debug
-            cmake_extra_args: "-D LIBTCOD_SAMPLES=OFF -D LIBTCOD_THREADS=OFF -D LIBTCOD_SDL=OFF"
+            cmake_extra_args: "-D LIBTCOD_SAMPLES=OFF -D LIBTCOD_THREADS=OFF -D LIBTCOD_SDL3=OFF"
           - os: windows-2025
             triplet: x64-windows
             shared: dynamic
             config: Debug
-            cmake_extra_args: "-D LIBTCOD_SAMPLES=OFF -D LIBTCOD_THREADS=OFF -D LIBTCOD_SDL=OFF"
+            cmake_extra_args: "-D LIBTCOD_SAMPLES=OFF -D LIBTCOD_THREADS=OFF -D LIBTCOD_SDL3=OFF"
 
           # Test libtcod without zlib.
           - os: ubuntu-26.04-arm
@@ -132,7 +132,7 @@ jobs:
             triplet: arm64-linux
             shared: dynamic
             config: Debug
-            cmake_extra_args: "-D LIBTCOD_SAMPLES=OFF -D LIBTCOD_THREADS=OFF -D LIBTCOD_SDL=OFF -D LIBTCOD_ZLIB=OFF -D LIBTCOD_LODEPNG=OFF -D LIBTCOD_UTF8PROC=OFF"
+            cmake_extra_args: "-D LIBTCOD_SAMPLES=OFF -D LIBTCOD_THREADS=OFF -D LIBTCOD_SDL3=OFF -D LIBTCOD_ZLIB=OFF -D LIBTCOD_LODEPNG=OFF -D LIBTCOD_UTF8PROC=OFF"
 
     env:
       VCPKG_LIBRARY_LINKAGE: ${{matrix.shared}}
